@@ -5,6 +5,40 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.7.2-alpha] - 2026-12-23
+
+### Changed
+
+- Updated dependencies:
+```
+Updated cachecontrol v0.14.4 -> v0.15.0
+Updated certifi v2026.7.22 -> v2026.11.20
+Updated charset-normalizer v3.5.2 -> v3.5.3
+Updated coverage v7.16.2 -> v7.18.0
+Updated cryptography v50.0.2 -> v51.0.1
+Updated cyclonedx-python-lib v11.12.0 -> v11.14.0
+Updated filelock v4.2.1 -> v4.6.1
+Updated idna v3.20 -> v3.22
+Updated librt v0.16.0 -> v0.17.0
+Updated markdown-it-py v4.2.0 -> v4.4.0
+Updated msgpack v1.2.3 -> v1.2.4
+Updated multidict v7.1.0 -> v7.3.0
+Updated mypy v2.4.0 -> v2.5.0
+Updated mypy-extensions v1.1.0 -> v1.2.0
+Updated packaging v26.3 -> v26.4
+Updated pip v26.2.1 -> v26.3.1
+Updated platformdirs v4.13.4 -> v4.15.1
+Updated py-serializable v2.1.0 -> v2.2.0
+Updated pycparser v3.11 -> v3.12
+Updated pyparsing v3.3.3 -> v3.3.4
+Updated pytest v9.1.1 -> v9.2.0
+Updated pytest-asyncio v1.4.0 -> v1.5.0
+Updated pyyaml v6.0.3 -> v6.0.5
+Updated ruff v0.17.1 -> v0.17.7
+Updated urllib3 v2.8.0 -> v2.8.1
+Updated uvloop v0.23.0 -> v0.24.0
+```
+
 ## [2.7.1-alpha] - 2026-10-24
 
 ### Fixed
