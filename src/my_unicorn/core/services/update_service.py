@@ -130,11 +130,18 @@ class UpdateApplicationService:
         apps_to_update = [
             info.app_name for info in update_infos if info.has_update or force
         ]
+        # If the check failed, nobody knows whether the app is up to date
+        check_failed = [
+            info.app_name
+            for info in update_infos
+            if not info.is_success and info.app_name not in apps_to_update
+        ]
 
         if not apps_to_update:
-            # All up to date
-            up_to_date = [info.app_name for info in update_infos]
-            return [], [], up_to_date, update_infos
+            up_to_date = [
+                info.app_name for info in update_infos if info.is_success
+            ]
+            return [], check_failed, up_to_date, update_infos
 
         # Execute updates with progress management
         async with github_api_progress_task(
@@ -160,11 +167,11 @@ class UpdateApplicationService:
         ]
         failed_apps = [
             app for app, success in update_results.items() if not success
-        ]
+        ] + check_failed
         up_to_date_apps = [
             info.app_name
             for info in update_infos
-            if not info.has_update and not force
+            if info.is_success and not info.has_update and not force
         ]
 
         # Attach error reasons to UpdateInfo objects
@@ -189,6 +196,7 @@ class UpdateApplicationService:
         Returns:
             Dictionary with:
                 available_updates: List of dicts with update info
+                failed: List of dicts with app name and error reason
                 up_to_date: List of app names that are current
                 invalid_apps: List of app names not found
 
@@ -198,6 +206,7 @@ class UpdateApplicationService:
         if not valid_apps:
             return {
                 "available_updates": [],
+                "failed": [],
                 "up_to_date": [],
                 "invalid_apps": invalid_apps,
             }
@@ -208,8 +217,11 @@ class UpdateApplicationService:
         )
 
         available = [info for info in update_infos if info.has_update]
+        failed = [info for info in update_infos if not info.is_success]
         up_to_date = [
-            info.app_name for info in update_infos if not info.has_update
+            info.app_name
+            for info in update_infos
+            if info.is_success and not info.has_update
         ]
 
         return {
@@ -220,6 +232,10 @@ class UpdateApplicationService:
                     "latest_version": info.latest_version,
                 }
                 for info in available
+            ],
+            "failed": [
+                {"app_name": info.app_name, "error_reason": info.error_reason}
+                for info in failed
             ],
             "up_to_date": up_to_date,
             "invalid_apps": invalid_apps,

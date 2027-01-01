@@ -550,6 +550,34 @@ async def test_fetch_latest_release_network_error(
 
 
 @pytest.mark.asyncio
+async def test_fetch_latest_release_lasting_rate_limit(
+    mock_session, mock_asyncio_sleep, mock_config
+):
+    """Test that a lasting 403 is not treated as a missing release."""
+    fetcher = ReleaseFetcher(
+        owner="Cyber-Syntax",
+        repo="my-unicorn",
+        session=mock_session,
+        cache_manager=None,
+    )
+    mock_response = AsyncMock()
+    mock_response.__aenter__.return_value = mock_response
+    mock_response.status = 403
+    mock_response.headers = {"Retry-After": "1"}
+    mock_response.raise_for_status = MagicMock(
+        side_effect=aiohttp.ClientResponseError(
+            request_info=MagicMock(), history=(), status=403
+        )
+    )
+    mock_session.get.return_value = mock_response
+
+    with pytest.raises(aiohttp.ClientResponseError):
+        await fetcher.fetch_latest_release()
+
+    assert mock_session.get.call_count == 3
+
+
+@pytest.mark.asyncio
 async def test_fetch_latest_release_timeout(
     mock_session, mock_asyncio_sleep, mock_config
 ):
@@ -602,6 +630,43 @@ async def test_github_client_get_latest_release(mock_session):
     # Create client instance
     GitHubClient(mock_session)
     # Skip: constructor does not support repo_url injection yet
+
+
+@pytest.mark.asyncio
+async def test_github_client_get_latest_release_invalid_token(
+    mock_session, monkeypatch
+):
+    """Test that a rejected token is not treated as a missing release."""
+    error = aiohttp.ClientResponseError(
+        request_info=MagicMock(),
+        history=(),
+        status=401,
+        message="Unauthorized",
+    )
+    monkeypatch.setattr(
+        ReleaseFetcher,
+        "fetch_latest_release_or_prerelease",
+        AsyncMock(side_effect=error),
+    )
+    client = GitHubClient(mock_session, auth_manager=MagicMock())
+
+    with pytest.raises(aiohttp.ClientResponseError):
+        await client.get_latest_release("owner", "repo")
+
+
+@pytest.mark.asyncio
+async def test_github_client_get_latest_release_no_releases(
+    mock_session, monkeypatch
+):
+    """Test that None is returned if the repository has no releases."""
+    monkeypatch.setattr(
+        ReleaseFetcher,
+        "fetch_latest_release_or_prerelease",
+        AsyncMock(side_effect=ValueError("No releases found for owner/repo")),
+    )
+    client = GitHubClient(mock_session, auth_manager=MagicMock())
+
+    assert await client.get_latest_release("owner", "repo") is None
 
 
 class TestAssetSelectorPlatformCompatibility:

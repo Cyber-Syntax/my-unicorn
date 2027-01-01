@@ -18,7 +18,9 @@ from my_unicorn.config import ConfigManager
 from my_unicorn.config.validation import ConfigurationValidator
 from my_unicorn.constants import (
     CHECKSUM_FILE_SUFFIXES,
+    ERROR_GITHUB_UNAUTHORIZED,
     HTTP_NOT_FOUND,
+    HTTP_UNAUTHORIZED,
     INCOMPATIBLE_PLATFORM_EXTENSIONS,
     INCOMPATIBLE_PLATFORM_PATTERNS,
     UNSTABLE_VERSION_KEYWORDS,
@@ -45,7 +47,6 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 # HTTP status codes with special handling in the retry loop
-_HTTP_UNAUTHORIZED = 401
 _HTTP_FORBIDDEN = 403
 
 
@@ -280,14 +281,11 @@ class ReleaseAPIClient:
                     if response.status == HTTP_NOT_FOUND:
                         return None
 
-                    if response.status == _HTTP_UNAUTHORIZED:
+                    if response.status == HTTP_UNAUTHORIZED:
                         # A static Bearer token cannot be refreshed at runtime.
                         # Retrying with the same invalid token is pointless, so
                         # fail immediately with an actionable message.
-                        logger.error(
-                            "× GitHub token is invalid or revoked (401). "
-                            "Run 'my-unicorn token --save' to update it."
-                        )
+                        logger.error("× %s", ERROR_GITHUB_UNAUTHORIZED)
                         response.raise_for_status()  # raises ClientResponseError
 
                     if response.status == _HTTP_FORBIDDEN:
@@ -295,7 +293,7 @@ class ReleaseAPIClient:
                         retry_after = self._parse_retry_after(
                             dict(response.headers)
                         )
-                        if retry_after:
+                        if retry_after and attempt < self._retry_attempts:
                             logger.warning(
                                 "403 secondary rate limit on attempt %d/%d "
                                 "for %s. Sleeping %ss as instructed.",
@@ -309,7 +307,7 @@ class ReleaseAPIClient:
                             )
                             continue  # retry without consuming the backoff slot
 
-                        # No Retry-After — treat as a hard failure.
+                        # No Retry-After or last attempt — a hard failure.
                         response.raise_for_status()
 
                     # Raises aiohttp.ClientResponseError for other 4xx/5xx.
@@ -329,7 +327,7 @@ class ReleaseAPIClient:
 
             except aiohttp.ClientResponseError as e:
                 # 401 already logged above; re-raise immediately, no retries.
-                if e.status == _HTTP_UNAUTHORIZED:
+                if e.status == HTTP_UNAUTHORIZED:
                     raise
 
                 logger.warning(
@@ -900,6 +898,10 @@ class GitHubClient:
         Returns:
             Release object or None if not found
 
+        Raises:
+            aiohttp.ClientError: If the request failed (e.g. invalid token).
+            TimeoutError: If the request timed out.
+
         """
         try:
             fetcher = ReleaseFetcher(
@@ -921,6 +923,9 @@ class GitHubClient:
                 repo,
                 e,
             )
+            # A failed request does not mean that there is no release
+            if isinstance(e, (aiohttp.ClientError, TimeoutError)):
+                raise
             return None
 
     async def get_release_by_tag(

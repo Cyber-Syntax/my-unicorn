@@ -18,6 +18,7 @@ from my_unicorn.config.migration.helpers import warn_about_migration
 from my_unicorn.constants import (
     ERROR_CATALOG_MISSING,
     ERROR_CONFIGURATION_MISSING,
+    ERROR_GITHUB_UNAUTHORIZED,
     ERROR_UNEXPECTED,
     VERSION_UNKNOWN,
 )
@@ -354,7 +355,7 @@ class UpdateManager:
         except aiohttp.client_exceptions.ClientResponseError as e:
             # Handle HTTP errors (401, 403, 404, etc.)
             if e.status == 401:
-                error_msg = "Authentication required - please set GitHub token"
+                error_msg = ERROR_GITHUB_UNAUTHORIZED
                 logger.exception(
                     "Failed to check updates for %s: Unauthorized (401). "
                     "Your GitHub Personal Access Token (PAT) is invalid. "
@@ -1234,9 +1235,11 @@ def display_check_results(results: dict) -> None:
     """Display check-only results from update service.
 
     Args:
-        results: Results dictionary with 'available_updates' key
+        results: Results dictionary with 'available_updates' and 'failed' keys
 
     """
+    failed = results.get("failed", [])
+
     if results["available_updates"]:
         logger.info("Updates available:")
         for info in results["available_updates"]:
@@ -1247,8 +1250,13 @@ def display_check_results(results: dict) -> None:
                 info["latest_version"],
             )
         logger.info("\nRun 'my-unicorn update' to install updates")
-    else:
+    elif not failed:
         logger.info("✓ All apps are up to date")
+
+    if failed:
+        logger.info("× Failed to check for updates:")
+        for info in failed:
+            logger.info("  %s: %s", info["app_name"], info["error_reason"])
 
 
 def display_update_results(results: dict) -> None:

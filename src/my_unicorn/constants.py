@@ -331,6 +331,10 @@ ERROR_INVALID_GITHUB_CONFIG: Final[str] = (
     "Invalid GitHub configuration in catalog: {error}"
 )
 ERROR_INVALID_GITHUB_URL: Final[str] = "Invalid GitHub URL: {error}"
+ERROR_GITHUB_UNAUTHORIZED: Final[str] = (
+    "GitHub token is invalid or revoked (401). "
+    "Run 'my-unicorn token --save' to update it."
+)
 ERROR_VERIFICATION_FAILED: Final[str] = "Verification failed: {error}"
 ERROR_CONFIGURATION_MISSING: Final[str] = (
     "No configuration found for app: {app_name}"
@@ -367,6 +371,7 @@ MAX_CONCURRENT_DOWNLOADS = 20
 
 
 # API NETWORK RELATED
+HTTP_UNAUTHORIZED = 401
 HTTP_NOT_FOUND = 404
 
 # API ASSET FILTERING

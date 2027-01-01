@@ -55,6 +55,27 @@ class TestAuthHandlerErrorPaths:
             )
 
     @patch("my_unicorn.cli.commands.auth.aiohttp.ClientSession")
+    async def test_fetch_fresh_rate_limit_invalid_token(
+        self, mock_session_class, auth_handler, caplog
+    ):
+        """Test a rejected token is not reported as a connection problem."""
+        mock_session = MagicMock()
+        mock_session_class.return_value.__aenter__.return_value = mock_session
+        mock_response = MagicMock(status=401)
+        mock_response.raise_for_status.side_effect = (
+            aiohttp.ClientResponseError(
+                request_info=MagicMock(), history=(), status=401
+            )
+        )
+        mock_session.get.return_value.__aenter__.return_value = mock_response
+
+        result = await auth_handler._fetch_fresh_rate_limit()
+
+        assert result is None
+        assert "GitHub token is invalid or revoked (401)" in caplog.text
+        assert "Failed to connect to GitHub API" not in caplog.text
+
+    @patch("my_unicorn.cli.commands.auth.aiohttp.ClientSession")
     async def test_fetch_fresh_rate_limit_os_error(
         self, mock_session_class, auth_handler, caplog
     ):

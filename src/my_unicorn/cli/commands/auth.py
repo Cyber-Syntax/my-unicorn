@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 import aiohttp
 
+from my_unicorn.constants import ERROR_GITHUB_UNAUTHORIZED, HTTP_UNAUTHORIZED
 from my_unicorn.logger import get_logger
 
 from .base import BaseCommandHandler
@@ -83,6 +84,10 @@ class AuthHandler(BaseCommandHandler):
                 async with session.get(
                     "https://api.github.com/rate_limit", headers=headers
                 ) as response:
+                    if response.status == HTTP_UNAUTHORIZED:
+                        logger.error("× %s", ERROR_GITHUB_UNAUTHORIZED)
+                        return None
+
                     response.raise_for_status()
                     self.auth_manager.update_rate_limit_info(
                         dict(response.headers)
