@@ -109,6 +109,19 @@ class TestDisplayCheckResults:
                 "✓ All apps are up to date"
             )
 
+    def test_display_check_results_failed_check(self, caplog):
+        """Test that a failed check is not shown as up to date."""
+        results = {
+            "available_updates": [],
+            "failed": [{"app_name": "app1", "error_reason": "HTTP 500 error"}],
+        }
+
+        display_check_results(results)
+
+        assert "Failed to check for updates" in caplog.text
+        assert "app1: HTTP 500 error" in caplog.text
+        assert "All apps are up to date" not in caplog.text
+
 
 class TestDisplayUpdateResults:
     """Tests for display_update_results function."""

@@ -477,7 +477,7 @@ class TestUpdateManager:
                     assert isinstance(result, UpdateInfo)
                     assert not result.is_success
                     assert result.error_reason is not None
-                    assert "Authentication required" in result.error_reason
+                    assert "GitHub token is invalid" in result.error_reason
                     # Verify specific auth error handling
                     mock_logger.exception.assert_called()
 

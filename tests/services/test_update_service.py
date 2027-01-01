@@ -480,3 +480,68 @@ class TestUpdateApplicationService:
         # Assert - update_infos should be passed for optimization
         call_args = mock_update_manager.update_multiple_apps.call_args
         assert call_args[1]["update_infos"] == update_infos
+
+    @pytest.mark.asyncio
+    async def test_update_failed_check_not_up_to_date(
+        self, update_service, mock_update_manager
+    ):
+        """Test that apps whose update check failed are reported as failed."""
+        # Arrange
+        mock_update_manager.check_updates.return_value = [
+            UpdateInfo("app1", "1.0.0", "1.0.0", has_update=False),
+            UpdateInfo.create_error("app2", "HTTP 500 error"),
+        ]
+
+        # Act
+        updated, failed, up_to_date, _ = await update_service.update()
+
+        # Assert
+        assert updated == []
+        assert failed == ["app2"]
+        assert up_to_date == ["app1"]
+        mock_update_manager.update_multiple_apps.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_update_failed_check_with_other_updates(
+        self, update_service, mock_update_manager
+    ):
+        """Test a failed check next to apps that can be updated."""
+        # Arrange
+        mock_update_manager.check_updates.return_value = [
+            UpdateInfo("app1", "1.0.0", "1.1.0", has_update=True),
+            UpdateInfo("app2", "1.0.0", "1.0.0", has_update=False),
+            UpdateInfo.create_error("app3", "HTTP 500 error"),
+        ]
+        mock_update_manager.update_multiple_apps.return_value = (
+            {"app1": True},
+            {},
+        )
+
+        # Act
+        updated, failed, up_to_date, _ = await update_service.update()
+
+        # Assert
+        assert updated == ["app1"]
+        assert failed == ["app3"]
+        assert up_to_date == ["app2"]
+
+    @pytest.mark.asyncio
+    async def test_check_for_updates_failed_check(
+        self, update_service, mock_update_manager
+    ):
+        """Test that check-only results list failed checks separately."""
+        # Arrange
+        mock_update_manager.check_updates.return_value = [
+            UpdateInfo("app1", "1.0.0", "1.0.0", has_update=False),
+            UpdateInfo.create_error("app2", "HTTP 500 error"),
+        ]
+
+        # Act
+        results = await update_service.check_for_updates()
+
+        # Assert
+        assert results["available_updates"] == []
+        assert results["up_to_date"] == ["app1"]
+        assert results["failed"] == [
+            {"app_name": "app2", "error_reason": "HTTP 500 error"}
+        ]

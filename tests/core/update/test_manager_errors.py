@@ -144,7 +144,7 @@ class TestCheckSingleUpdateEdgeCases:
         (unauthorized/invalid token), the error handler properly:
 
         1. Catches aiohttp.ClientResponseError with status=401
-        2. Creates UpdateInfo error with "Authentication required" message
+        2. Creates UpdateInfo error saying that the token is invalid
         3. Logs the error with logger.exception
         4. Suggests setting GitHub token in error message
 
@@ -184,7 +184,7 @@ class TestCheckSingleUpdateEdgeCases:
                     assert result.app_name == "test-app"
                     assert result.is_success is False
                     assert result.error_reason is not None
-                    assert "Authentication required" in result.error_reason
+                    assert "GitHub token is invalid" in result.error_reason
 
                     # Verify logger.exception was called with 401 context
                     mock_logger.exception.assert_called()
